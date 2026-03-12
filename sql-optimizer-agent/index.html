@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 SQL 优化智能体</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+        }
+
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 400px;
+            font-family: 'Courier New', monospace;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            overflow-y: auto;
+            max-height: 600px;
+        }
+
+        .result-box.error {
+            border-left-color: #e74c3c;
+            background: #fdf2f2;
+            color: #c0392b;
+        }
+
+        .result-box.success {
+            border-left-color: #27ae60;
+            background: #f0fff4;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #667eea;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .placeholder {
+            color: #999;
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .placeholder-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .export-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: auto;
+        }
+
+        .export-btn:hover {
+            background: #229954;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 SQL 优化智能体</h1>
+            <p>基于 OpenAI 兼容接口的智能 SQL 调优分析工具</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 左侧输入面板 -->
+            <div class="panel">
+                <h2>📝 输入参数</h2>
+                
+                <div class="form-group">
+                    <label for="dbType">数据库类型</label>
+                    <select id="dbType">
+                        <option value="MySQL">MySQL</option>
+                        <option value="PostgreSQL">PostgreSQL</option>
+                        <option value="Oracle">Oracle</option>
+                        <option value="SQL Server">SQL Server</option>
+                        <option value="SQLite">SQLite</option>
+                        <option value="MariaDB">MariaDB</option>
+                        <option value="ClickHouse">ClickHouse</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="tableSchema">表结构 (DDL)</label>
+                    <textarea id="tableSchema" placeholder="-- 请输入表结构，例如：
+CREATE TABLE users (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(50) NOT NULL,
+    email VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_username (username)
+);
+
+CREATE TABLE orders (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    amount DECIMAL(10,2),
+    status TINYINT DEFAULT 0,
+    created_at TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="targetSql">待优化的 SQL 语句</label>
+                    <textarea id="targetSql" placeholder="-- 请输入需要优化的 SQL 语句
+SELECT u.username, COUNT(o.id) as order_count
+FROM users u
+LEFT JOIN orders o ON u.id = o.user_id
+WHERE u.created_at > '2024-01-01'
+GROUP BY u.id, u.username
+HAVING COUNT(o.id) > 5
+ORDER BY order_count DESC;"></textarea>
+                </div>
+
+                <button class="btn" id="analyzeBtn" onclick="analyzeSQL()">
+                    🔍 分析并提交
+                </button>
+            </div>
+
+            <!-- 右侧结果面板 -->
+            <div class="panel">
+                <h2>📊 分析结果</h2>
+                
+                <div id="resultBox" class="result-box">
+                    <div class="placeholder">
+                        <div class="placeholder-icon">👈</div>
+                        <p>请在左侧输入参数并点击分析按钮</p>
+                    </div>
+                </div>
+
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    <div class="loading-text">🤖 大模型正在分析中，请稍候...</div>
+                </div>
+
+                <button id="exportBtn" class="export-btn" style="display: none;" onclick="exportReport()">
+                    📥 导出分析报告
+                </button>
+            </div>
+        </div>
+
+        <div class="footer">
+            Powered by OpenAI Compatible API | SQL 优化智能体 v1.0
+        </div>
+    </div>
+
+    <script>
+        let analysisResult = '';
+        let analysisTime = '';
+
+        async function analyzeSQL() {
+            const dbType = document.getElementById('dbType').value;
+            const tableSchema = document.getElementById('tableSchema').value.trim();
+            const targetSql = document.getElementById('targetSql').value.trim();
+            const resultBox = document.getElementById('resultBox');
+            const loading = document.getElementById('loading');
+            const exportBtn = document.getElementById('exportBtn');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+
+            // 验证输入
+            if (!tableSchema) {
+                resultBox.className = 'result-box error';
+                resultBox.innerHTML = '⚠️ 请输入表结构';
+                return;
+            }
+
+            if (!targetSql) {
+                resultBox.className = 'result-box error';
+                resultBox.innerHTML = '⚠️ 请输入待优化的 SQL 语句';
+                return;
+            }
+
+            // 显示加载状态
+            analyzeBtn.disabled = true;
+            loading.classList.add('active');
+            resultBox.style.display = 'none';
+            exportBtn.style.display = 'none';
+
+            // 构建提示词
+            const prompt = buildPrompt(dbType, tableSchema, targetSql);
+
+            try {
+                // 调用后端 API
+                const response = await fetch('http://localhost:5002/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        db_type: dbType,
+                        table_schema: tableSchema,
+                        target_sql: targetSql,
+                        prompt: prompt
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    analysisResult = data.result;
+                    analysisTime = new Date().toLocaleString('zh-CN');
+                    
+                    resultBox.className = 'result-box success';
+                    resultBox.innerHTML = formatMarkdown(data.result);
+                    resultBox.style.display = 'block';
+                    exportBtn.style.display = 'flex';
+                } else {
+                    resultBox.className = 'result-box error';
+                    resultBox.innerHTML = `❌ 分析失败：${data.error || '未知错误'}`;
+                    resultBox.style.display = 'block';
+                }
+            } catch (error) {
+                resultBox.className = 'result-box error';
+                resultBox.innerHTML = `❌ 请求失败：${error.message}<br><br>请确保后端服务已启动：<br><code>python3 server.py</code>`;
+                resultBox.style.display = 'block';
+            } finally {
+                loading.classList.remove('active');
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        function buildPrompt(dbType, tableSchema, targetSql) {
+            return `你是一位资深的数据库性能优化专家，拥有 20 年的 SQL 调优经验。请对以下 SQL 语句进行深度分析和优化建议。
+
+## 数据库类型
+${dbType}
+
+## 表结构
+\`\`\`sql
+${tableSchema}
+\`\`\`
+
+## 待优化的 SQL 语句
+\`\`\`sql
+${targetSql}
+\`\`\`
+
+## 分析要求
+
+请从以下几个维度进行全面分析：
+
+### 1️⃣ 性能瓶颈分析
+- 识别可能的全表扫描
+- 分析索引使用情况
+- 评估 JOIN 效率
+- 检查子查询性能
+
+### 2️⃣ 优化建议
+- 提供优化后的 SQL 语句
+- 建议创建的索引
+- 查询重写建议
+- 分区策略建议（如适用）
+
+### 3️⃣ 执行计划解读
+- 预估的执行步骤
+- 可能的性能热点
+- 资源消耗分析
+
+### 4️⃣ 最佳实践
+- 针对该数据库类型的优化技巧
+- 避免的常见陷阱
+- 长期维护建议
+
+请用专业但易懂的语言回答，重点突出可执行的优化方案。`;
+        }
+
+        function formatMarkdown(text) {
+            // 简单的 Markdown 格式化
+            return text
+                .replace(/### (.*?)(?=\n|$)/g, '<h3 style="color: #667eea; margin: 20px 0 10px;">$1</h3>')
+                .replace(/## (.*?)(?=\n|$)/g, '<h2 style="color: #764ba2; margin: 25px 0 15px;">$1</h2>')
+                .replace(/`{3}(\w*)\n([\s\S]*?)`{3}/g, '<pre style="background: #2d3748; color: #e2e8f0; padding: 15px; border-radius: 6px; overflow-x: auto;"><code>$2</code></pre>')
+                .replace(/`([^`]+)`/g, '<code style="background: #e2e8f0; padding: 2px 6px; border-radius: 3px;">$1</code>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function exportReport() {
+            const dbType = document.getElementById('dbType').value;
+            const tableSchema = document.getElementById('tableSchema').value;
+            const targetSql = document.getElementById('targetSql').value;
+
+            const report = `SQL 优化分析报告
+================
+生成时间：${analysisTime}
+数据库类型：${dbType}
+
+表结构:
+${tableSchema}
+
+待优化 SQL:
+${targetSql}
+
+优化建议:
+${analysisResult}
+`;
+
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sql_optimization_report_${new Date().getTime()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
